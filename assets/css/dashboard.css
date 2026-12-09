@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root { --bg:#0b1020; --panel:#131a2d; --line:#26324d; --text:#edf2ff; --muted:#94a3b8; --accent:#5b8cff; --danger:#fb7185; --warning:#f59e0b; }
+* { box-sizing:border-box; }
+body { margin:0; display:flex; min-height:100vh; background:var(--bg); color:var(--text); font-family:Inter,sans-serif; }
+.sidebar { position:fixed; width:230px; height:100vh; padding:24px 16px; background:#10172a; border-right:1px solid var(--line); }
+.sidebar h1 { margin:0 8px 28px; font-size:20px; }
+nav { display:grid; gap:6px; }
+.nav-item { border:0; border-radius:8px; padding:11px 12px; text-align:left; color:var(--muted); background:transparent; cursor:pointer; }
+.nav-item:hover,.nav-item.active { color:white; background:#1b2641; }
+main { width:calc(100% - 230px); margin-left:230px; padding:24px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+.topbar h2 { margin:0; }
+select { margin-left:8px; border:1px solid var(--line); border-radius:8px; padding:8px; background:var(--panel); color:white; }
+.kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
+.kpis article,.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+.kpis article { padding:18px; display:grid; gap:8px; }
+.kpis span { color:var(--muted); font-size:13px; }.kpis strong { font-size:25px; }
+.grid { display:grid; grid-template-columns:1.35fr 1fr; gap:14px; }
+.card { padding:16px; }.card h3 { margin:0 0 14px; font-size:15px; }
+.chart-card,.map-card { height:360px; }#map { height:310px; border-radius:8px; }
+.table-card { margin-top:14px; }.table-wrap { overflow:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }th,td { text-align:left; padding:11px; border-bottom:1px solid var(--line); }th { color:var(--muted); }
+.risk-low { color:#86efac; }.risk-medium { color:#fbbf24; }.risk-high { color:#fb7185; }
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.sidebar{width:190px}main{width:calc(100% - 190px);margin-left:190px}}
+@media(max-width:700px){.sidebar{position:static;width:100%;height:auto}.sidebar nav{grid-template-columns:repeat(2,1fr)}body{display:block}main{width:100%;margin:0}.kpis{grid-template-columns:1fr 1fr}}
