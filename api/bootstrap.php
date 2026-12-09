@@ -1,13 +1,22 @@
 <?php
 declare(strict_types=1);
-session_name('ANALYTICS_SESSION');
-session_start();
 
-if (PHP_SESSION_ACTIVE === session_status()) {
-    header('X-Frame-Options: DENY');
-    header('X-Content-Type-Options: nosniff');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
+if (!headers_sent()) {
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.cookie_samesite', envValue('SESSION_COOKIE_SAMESITE', 'Lax') ?? 'Lax');
+    ini_set('session.cookie_secure', envValue('SESSION_COOKIE_SECURE', '1') ?? '1');
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.cookie_path', '/');
 }
+
+session_name('ANALYTICS_SESSION');
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('X-Permitted-Cross-Domain-Policies: none');
+header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
 
 final class Database {
     private static ?PDO $pdo = null;
@@ -15,8 +24,8 @@ final class Database {
     public static function connect(): PDO {
         if (self::$pdo) return self::$pdo;
 
-        $dsn = 'mysql:host=' . ($_ENV['DB_HOST'] ?? '127.0.0.1') . ';dbname=' . ($_ENV['DB_NAME'] ?? 'analytics') . ';charset=utf8mb4';
-        self::$pdo = new PDO($dsn, $_ENV['DB_USER'] ?? 'root', $_ENV['DB_PASS'] ?? '', [
+        $dsn = 'mysql:host=' . ($_ENV['DB_HOST'] ?? getenv('DB_HOST') ?: '127.0.0.1') . ';dbname=' . ($_ENV['DB_NAME'] ?? getenv('DB_NAME') ?: 'analytics') . ';charset=utf8mb4';
+        self::$pdo = new PDO($dsn, $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'analytics_app', $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: '', [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
@@ -27,7 +36,8 @@ final class Database {
 
 function envValue(string $name, ?string $default = null): ?string {
     $value = $_ENV[$name] ?? getenv($name);
-    return $value === false || $value === null || $value === '' ? $default : (string)$value;
+    if ($value === false || $value === null || $value === '') return $default;
+    return (string)$value;
 }
 
 function jsonResponse(array $data, int $status = 200): never {
@@ -40,7 +50,6 @@ function jsonResponse(array $data, int $status = 200): never {
 }
 
 function clientIp(): string {
-    // Trust proxy headers only when explicitly configured and from a trusted proxy.
     $trusted = array_filter(array_map('trim', explode(',', envValue('TRUSTED_PROXY_IPS', '') ?? '')));
     $remote = $_SERVER['REMOTE_ADDR'] ?? '';
     if ($trusted && in_array($remote, $trusted, true)) {
@@ -53,7 +62,7 @@ function clientIp(): string {
 
 function ipHash(string $ip): string {
     $salt = envValue('IP_HASH_SALT', 'change-this-secret');
-    return hash_hmac('sha256', $ip, $salt);
+    return hash_hmac('sha256', $ip, (string)$salt);
 }
 
 function isValidUuid(string $value): bool {

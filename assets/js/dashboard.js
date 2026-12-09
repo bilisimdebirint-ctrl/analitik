@@ -1,10 +1,30 @@
 const API = 'api/dashboard.php';
 let chart;
+let csrfToken = null;
+
+async function ensureAuthenticated() {
+  try {
+    const response = await fetch('api/auth.php', {credentials:'same-origin'});
+    if (response.status === 401) {
+      location.replace('login.html');
+      return false;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    csrfToken = data.csrf_token;
+    return true;
+  } catch (error) {
+    console.error('Kimlik doğrulama hatası:', error);
+    location.replace('login.html');
+    return false;
+  }
+}
 
 async function loadDashboard() {
   const range = document.getElementById('range').value;
   try {
-    const response = await fetch(`${API}?range=${encodeURIComponent(range)}`);
+    const response = await fetch(`${API}?range=${encodeURIComponent(range)}`, {credentials:'same-origin'});
+    if (response.status === 401) { location.replace('login.html'); return; }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
 
@@ -54,7 +74,18 @@ function renderEvents(events) {
   }).join('');
 }
 
+async function logout() {
+  await fetch('api/logout.php', {method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken || ''}});
+  location.replace('login.html');
+}
+
 function escapeHtml(value) { const div=document.createElement('div'); div.textContent=value ?? ''; return div.innerHTML; }
 document.getElementById('range').addEventListener('change',loadDashboard);
 document.querySelectorAll('.nav-item').forEach(button => button.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));button.classList.add('active');document.getElementById('pageTitle').textContent=button.textContent;}));
-loadDashboard();setInterval(loadDashboard,15000);
+
+(async () => {
+  if (!(await ensureAuthenticated())) return;
+  document.getElementById('logoutButton')?.addEventListener('click',logout);
+  await loadDashboard();
+  setInterval(loadDashboard,15000);
+})();

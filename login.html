@@ -5,24 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Analytics giriş</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#edf2ff;font-family:system-ui,sans-serif}.card{width:min(360px,calc(100% - 32px);padding:24px;border:1px solid #26324d;border-radius:12px;background:#131a2d}.card h1{font-size20px}.card input,.card button{width:100%;box-sizing:border-box;margin:8px 0;padding11px;border-radius8px}.card input{border1px solid#26324d;background:#0b1020;color:white}.card button{border0;background:#5b8cff;color:white;cursor:pointer}.error{color:#fb7185;min-height20px}
+    :root{color-scheme:dark}*{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#edf2ff;font-family:system-ui,sans-serif}
+    .card{width:min(380px,calc(100% - 32px));padding:24px;border:1px solid #26324d;border-radius:12px;background:#131a2d}
+    .card h1{margin-top:0;font-size:20px}.card input,.card button{width:100%;margin:8px 0;padding:11px;border-radius:8px}
+    .card input{border:1px solid #26324d;background:#0b1020;color:white}.card button{border:0;background:#5b8cff;color:white;cursor:pointer}
+    .card button:disabled{opacity:.65;cursor:wait}.error{min-height:20px;color:#fb7185}
   </style>
 </head>
 <body>
   <form class="card" id="login">
     <h1>Analytics paneli</h1>
-    <label>E-posta</label>
-    <input type="email" name="email" autocomplete="username" required>
-    <label>Şifre</label>
-    <input type="password" name="password" minlength="12" autocomplete="current-password" required>
-    <div class="error" id="error"></div>
-    <button>Giriş yap</button>
+    <label for="email">E-posta</label>
+    <input id="email" type="email" name="email" autocomplete="username" required>
+    <label for="password">Şifre</label>
+    <input id="password" type="password" name="password" minlength="12" autocomplete="current-password" required>
+    <div class="error" id="error" role="alert"></div>
+    <button id="submit" type="submit">Giriş yap</button>
   </form>
   <script>
-    fetch('api/auth.php').then(r=>{if(r.ok)location.href='dashboard.html'});
-    document.querySelector('#login').addEventListener('submit',async event=>{
-      event.preventEvent?.();
+    const form=document.getElementById('login');
+    const error=document.getElementById('error');
+    const button=document.getElementById('submit');
+
+    async function checkSession(){
+      try{const response=await fetch('api/auth.php',{credentials:'same-origin'});if(response.ok)location.replace('index.html');}
+      catch(_){/* Login page remains visible. */}
+    }
+
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();error.textContent='';button.disabled=true;
+      const payload={email:form.email.value,password:form.password.value};
+      try{
+        const response=await fetch('api/auth.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Giriş başarısız');
+        location.replace('index.html');
+      }catch(errorValue){error.textContent=errorValue.message;}
+      finally{button.disabled=false;}
     });
+    checkSession();
   </script>
 </body>
 </html>

@@ -1,47 +1,62 @@
 # Analytics Platform
 
-HTML5, CSS, JavaScript, PHP 8.3 ve MySQL 8.4 ile geliştirilmiş analytics platformu. Temel koruma sürümü; oturum tabanlı yönetici girişini, CSRF korumasını, origin allowlist’i, toplayıcı için hız sınırını, HMAC tabanlı IP ayrımını ve veri saklama SQL yordamını içerir.
+HTML5, CSS, JavaScript, PHP 8.3 ve MySQL 8.4 ile geliştirilmiş analytics platformu. Temel koruma sürümü oturum tabanlı dashboard girişini, CSRF korumasını, origin allowlist’i, toplayıcı hız sınırını, HMAC IP ayrımını ve veri saklama yordamını içerir.
+
+## Veritabanı kurulumu
+
+Aşağıdaki SQL dosyalarını sırayla uygulayın:
+
+```bash
+mysql -u root -p analytics < database/schema.sql
+mysql -u root -p analytics < database/security.sql
+mysql -u root -p analytics < database/retention.sql
+```
+
+`database/seed.sql` dosyasını, içerisindeki parola hash’i güvenli bir şekilde oluşturup değiştirdikten sonra uygulayın:
+
+```bash
+mysql -u root -p analytics < database/seed.sql
+```
+
+Bcrypt örneği yerine PHP CLI ile güvenli parola hash’i üretin:
+
+```bash
+php -r 'echo password_hash("GüçlüEnAz12KarakterParola", PASSWORD_ARGON2ID), PHP_EOL;'
+```
 
 ## Güvenli kurulum
 
-1. `.env.example` dosyasını `.env` olarak kopyalayın ve tüm sırları üretime özgü değerlerle değiştirin.
-2. Ayrıcalığı düşük MySQL kullanıcısı oluşturun; yalnızca gerekli tablolar üzerinde CRUD yetkisi verin.
-3. `database/schema.sql` ve `database/security.sql` dosyalarını uygulayın.
-4. `analytics_allowed_origins` tablosuna izlenen sitelerin tam origin değerlerini ekleyin. Örnek: `https://example.com`.
-5. PHP oturum çerezini HTTPS altında güvenli ve HttpOnly olarak ayarlayın.
-6. `TRUSTED_PROXY_IPS` değerine yalnızca gerçekten güvenilen ters proxy/CDN IP adreslerini ekleyin.
-7. `database/retention.sql` içindeki saklama yordamını cron/event scheduler üzerinden düzenli çalıştırın.
-
-## İlk yöneticiyi oluşturma
-
-Aşağıdaki PHP komutuyla uzun ve rastgele bir parola oluşturup kullanıcı ekleyin:
-
-```php
-password_hash('GüçlüEnAz12KarakterParola', PASSWORD_ARGON2ID)
-```
-
-Sonucu `analytics_admin_users` tablosuna uygulayın. İlk kurulumda kullanıcı oluşturmayı güvenli CLI komutuyla yapmak önerilir.
+1. `.env.example` dosyasını `.env` olarak kopyalayın ve sırları üretime özgü değerlerle değiştirin.
+2. Ayrıcalığı düşük MySQL kullanıcısı oluşturun; yalnızca gerekli tablolar üzerinde işlem yetkisi verin.
+3. `analytics_allowed_origins` tablosuna izlenen sitelerin tam origin değerlerini ekleyin. Örnek: `https://example.com`.
+4. PHP oturum çerezini HTTPS altında Secure, HttpOnly ve Lax/SameSite ile ayarlayın.
+5. `TRUSTED_PROXY_IPS` değerine yalnızca güvenilen ters proxy/CDN IP adreslerini ekleyin.
+6. Saklama yordamını cron veya MySQL event scheduler ile düzenli çalıştırın.
 
 ## Çalıştırma
 
 ```bash
 docker compose up -d mysql
-php -S 0.0.0.0:8080
+php -S 127.0.0.1:8080
 ```
 
-Dashboard: `http://localhost:8080/login.html`  
-Ana paneli canlıya almak için oturum açın.
+- Giriş: `http://127.0.0.1:8080/login.html`
+- Dashboard: `http://127.0.0.1:8080/index.html`
+
+`index.html` oturum doğrulaması yapar; oturum yoksa otomatik olarak giriş sayfasına yönlendirilir.
 
 ## Temel koruma kapsamı
 
-- Ziyaretçi ve oturum kimlikleri UUID sürüm 4 doğrulamasıyla kontrol edilir.
-- Toplayıcı, 32 karakterlik site anahtarı ve origin allowlist ile doğrulanır.
-- Aynı anahtar/IP çiftine dakikada uygulanabilir istek sınırı vardır.
-- IP değerleri yalnızca HMAC ile anahtarlı hash olarak saklanır.
-- Yönetici oturumunda CSRF token’ı ve oturum yenileme uygulanır.
-- Başarısız girişler sınırlanır ve giriş denemeleri kayıt altına alınır.
-- Risk puanı açıklanabilir sinyallerden oluşur; IP tek başına kesin bot kararı değildir.
+- Oturum tabanlı yönetici giriş ve çıkışı
+- CSRF token kontrolleri
+- Origin allowlist
+- Hız sınırlama
+- UUID doğrulama
+- HMAC ile IP hash’leme
+- Başarısız giriş kilitleme
+- Audit ve giriş denemesi kayıtları
+- Düzenli veri saklama yordamı
 
 ## Üretim sınırları
 
-Bu sürüm çevrim içi bot saldırılarını tamamen engellemez. Üretimde CDN/WAF, TLS, güvenli oturum ayarları, backup, izleme ve merkezi günlükleme kullanılmalıdır.
+Bu sürüm çevrim içi bot saldırılarını tamamen engellemez. Üretimde CDN/WAF, TLS, backup, merkezi günlükleme, ters proxy doğrulaması ve gizli sır yönetimi kullanılmalıdır.
