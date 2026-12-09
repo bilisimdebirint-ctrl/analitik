@@ -1,32 +1,47 @@
 # Analytics Platform
 
-HTML5, CSS, JavaScript, PHP 8.3 ve MySQL 8.4 üzerine kurulmuş ilk sürüm. Dashboard canlı yenileme, zaman aralıkları, kaynak, oturum ve olasılıksal risk görünümü sağlar.
+HTML5, CSS, JavaScript, PHP 8.3 ve MySQL 8.4 ile geliştirilmiş analytics platformu. Temel koruma sürümü; oturum tabanlı yönetici girişini, CSRF korumasını, origin allowlist’i, toplayıcı için hız sınırını, HMAC tabanlı IP ayrımını ve veri saklama SQL yordamını içerir.
+
+## Güvenli kurulum
+
+1. `.env.example` dosyasını `.env` olarak kopyalayın ve tüm sırları üretime özgü değerlerle değiştirin.
+2. Ayrıcalığı düşük MySQL kullanıcısı oluşturun; yalnızca gerekli tablolar üzerinde CRUD yetkisi verin.
+3. `database/schema.sql` ve `database/security.sql` dosyalarını uygulayın.
+4. `analytics_allowed_origins` tablosuna izlenen sitelerin tam origin değerlerini ekleyin. Örnek: `https://example.com`.
+5. PHP oturum çerezini HTTPS altında güvenli ve HttpOnly olarak ayarlayın.
+6. `TRUSTED_PROXY_IPS` değerine yalnızca gerçekten güvenilen ters proxy/CDN IP adreslerini ekleyin.
+7. `database/retention.sql` içindeki saklama yordamını cron/event scheduler üzerinden düzenli çalıştırın.
+
+## İlk yöneticiyi oluşturma
+
+Aşağıdaki PHP komutuyla uzun ve rastgele bir parola oluşturup kullanıcı ekleyin:
+
+```php
+password_hash('GüçlüEnAz12KarakterParola', PASSWORD_ARGON2ID)
+```
+
+Sonucu `analytics_admin_users` tablosuna uygulayın. İlk kurulumda kullanıcı oluşturmayı güvenli CLI komutuyla yapmak önerilir.
 
 ## Çalıştırma
 
-1. `.env.example` dosyasından `.env` oluşturun ve güçlü bir `IP_HASH_SALT` kullanın.
-2. MySQL’i başlatın: `docker compose up -d mysql`
-3. `database/schema.sql` dosyasını MySQL’e uygulayın.
-4. Bir PHP sunucusunda proje klasörünü servis edin: `php -S 0.0.0.0:8080`
-5. Dashboard’u `http://localhost:8080/index.html` adresinde açın.
-
-## Test veri örneği
-
-1. MySQL’e bir site ekleyin:
-
-```sql
-INSERT INTO analytics_sites (name, public_key)
-VALUES ('Test Sitesi', '0123456789abcdef0123456789abcdef');
+```bash
+docker compose up -d mysql
+php -S 0.0.0.0:8080
 ```
 
-2. `tracking/snippet.html` içindeki URL ve anahtarı ayarlayın.
-3. İzleyiciyi hedef sitenin `<head>` bölümüne ekleyin.
+Dashboard: `http://localhost:8080/login.html`  
+Ana paneli canlıya almak için oturum açın.
 
-## Önemli sınırlar
+## Temel koruma kapsamı
 
-- Bot/insan ayrımı olasılıksal risk puanıdır; tek başına kesin karar değildir.
-- IP tek başına insan doğrulaması için kullanılmaz.
-- Arama kelimesi yönlendiren sitenin paylaşmadığı sürece görünmez.
-- Google Ads engelleme/performans garantisi sunulmaz.
-- Harita yalnızca yaklaşık konum toplama düzeyinde kullanılmalıdır.
-- Üretimde dashboard oturum kimlik doğrulaması, takip consent, veri saklama ve silme süreçleri eklenmelidir.
+- Ziyaretçi ve oturum kimlikleri UUID sürüm 4 doğrulamasıyla kontrol edilir.
+- Toplayıcı, 32 karakterlik site anahtarı ve origin allowlist ile doğrulanır.
+- Aynı anahtar/IP çiftine dakikada uygulanabilir istek sınırı vardır.
+- IP değerleri yalnızca HMAC ile anahtarlı hash olarak saklanır.
+- Yönetici oturumunda CSRF token’ı ve oturum yenileme uygulanır.
+- Başarısız girişler sınırlanır ve giriş denemeleri kayıt altına alınır.
+- Risk puanı açıklanabilir sinyallerden oluşur; IP tek başına kesin bot kararı değildir.
+
+## Üretim sınırları
+
+Bu sürüm çevrim içi bot saldırılarını tamamen engellemez. Üretimde CDN/WAF, TLS, güvenli oturum ayarları, backup, izleme ve merkezi günlükleme kullanılmalıdır.

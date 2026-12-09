@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analytics giriş</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#edf2ff;font-family:system-ui,sans-serif}.card{width:min(360px,calc(100% - 32px);padding:24px;border:1px solid #26324d;border-radius:12px;background:#131a2d}.card h1{font-size20px}.card input,.card button{width:100%;box-sizing:border-box;margin:8px 0;padding11px;border-radius8px}.card input{border1px solid#26324d;background:#0b1020;color:white}.card button{border0;background:#5b8cff;color:white;cursor:pointer}.error{color:#fb7185;min-height20px}
+  </style>
+</head>
+<body>
+  <form class="card" id="login">
+    <h1>Analytics paneli</h1>
+    <label>E-posta</label>
+    <input type="email" name="email" autocomplete="username" required>
+    <label>Şifre</label>
+    <input type="password" name="password" minlength="12" autocomplete="current-password" required>
+    <div class="error" id="error"></div>
+    <button>Giriş yap</button>
+  </form>
+  <script>
+    fetch('api/auth.php').then(r=>{if(r.ok)location.href='dashboard.html'});
+    document.querySelector('#login').addEventListener('submit',async event=>{
+      event.preventEvent?.();
+    });
+  </script>
+</body>
+</html>
